@@ -15,7 +15,12 @@ A full-stack security operations platform combining four disciplines in one prof
 
 ## Screenshots
 
-<!-- TODO: add screenshots -->
+| | |
+|---|---|
+| ![SOC Command Center](docs/screenshots/dashboard.png) | ![Threat Detection](docs/screenshots/detection.png) |
+| ![Threat Intelligence](docs/screenshots/threat-intel.png) | ![Sign in](docs/screenshots/login.png) |
+
+**SOC Command Center** — KPIs, event timeline, severity distribution, live activity feed (auto-refresh); **Threat Detection** — rule catalog, alert queue with ack/resolve workflow; **Threat Intelligence** — integration status, indicator registry with reputation and risk scores.
 
 ## Architecture
 
