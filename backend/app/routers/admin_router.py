@@ -67,10 +67,12 @@ def get_platform_settings(user: CurrentUser, db: Annotated[Session, Depends(get_
     auth_targets = row.value if row else ",".join(s.authorized_target_list)
     thresholds = detection_engine.get_thresholds(db)
     integrations = threat_intel.integration_status()
+    from ..services.scheduler import scheduler_config
     return {
         "environment": s.environment,
         "authorized_targets": auth_targets,
         "detection_thresholds": thresholds,
+        "scheduler": scheduler_config(db),
         "integrations": {
             "virustotal": {
                 "configured": integrations["virustotal"]["configured"],
@@ -119,6 +121,17 @@ def update_settings(body: SettingsUpdate, admin: Annotated[User, RequireAdmin],
     if body.abuseipdb_api_key is not None and body.abuseipdb_api_key.strip():
         set_key("abuseipdb_api_key", body.abuseipdb_api_key.strip())
         changed.append("abuseipdb_api_key")
+
+    # background scheduler (takes effect on the next ~30s config read)
+    if body.scheduler_enabled is not None:
+        set_key("scheduler_enabled", "true" if body.scheduler_enabled else "false")
+        changed.append("scheduler_enabled")
+    if body.detection_interval_minutes is not None:
+        set_key("detection_interval_minutes", str(max(1, min(body.detection_interval_minutes, 10080))))
+        changed.append("detection_interval_minutes")
+    if body.fim_verify_interval_minutes is not None:
+        set_key("fim_verify_interval_minutes", str(max(1, min(body.fim_verify_interval_minutes, 10080))))
+        changed.append("fim_verify_interval_minutes")
 
     audit.record(db, "settings_updated", user=admin, severity="medium",
                  details={"changed": changed})

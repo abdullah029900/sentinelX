@@ -29,6 +29,8 @@ Edit `.env` (at minimum change `SECRET_KEY` and `ADMIN_PASSWORD`):
 | AUTHORIZED_TARGETS | comma-separated IPs/hosts Red Team may assess | 127.0.0.1,localhost |
 | BRUTE_FORCE_* , FAILED_LOGIN_* | detection thresholds | see docs/detection-rules.md |
 | FIM_DIRECTORIES | default FIM watch paths (semicolon/comma-separated) | empty |
+| SCHEDULER_ENABLED | background detection/FIM sweeps (runtime-toggleable by admins) | true |
+| DETECTION_INTERVAL_MINUTES / FIM_VERIFY_INTERVAL_MINUTES | scheduler sweep intervals | 15 / 60 |
 
 Run migrations & start:
 

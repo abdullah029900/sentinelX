@@ -20,6 +20,10 @@ findings additionally auto-create an **Incident**.
 | privilege_escalation | Privilege indicators | sudo COMMAND, group membership change, root session (su), Windows 4672/4728/4732 | high |
 | suspicious_process | Suspicious process pattern | process name/description matches known tooling list (mimikatz, psexec, hydra, hashcat, sqlmap, meterpreter, nc -e, …) | high |
 | unusual_auth_volume | Auth volume anomaly | one source's successful auth count > 3× the runner-up AND > 4× failed-login threshold AND ≥ 10 | medium |
+| brute_force_success | Failures then a SUCCESS from the same IP | ≥ max(5, threshold/2) auth_failed from one source_ip **and** ≥1 auth_success from that IP in the same window — the strongest compromise indicator | critical |
+| lateral_movement | Multi-host authentication attempts | failed auth from one source_ip observed against ≥ 3 distinct hosts (event `source` values) | high |
+| beaconing_pattern | Regular-interval activity | ≥ 8 events from one source_ip with mean inter-arrival ≥ 30s and jitter (σ/μ) < 0.15 | medium |
+| audit_log_cleared | Security audit log cleared | any Windows 1102 / log-wipe event | critical |
 
 ## Thresholds & where they live
 
@@ -54,8 +58,19 @@ Editable at runtime by administrators (Settings → Detection Thresholds, or
 4. **Regex heuristics** — crafted log lines can fail to parse; parse failures are stored (info) rather than silently lost.
 5. **No statistical basining** — thresholds are static, not learned; R8 is a crude outlier check, not ML.
 6. **No dedupe across runs** beyond open-alert (rule_id, title) matching — the same underlying condition re-alerts after resolution.
-7. **Coverage gaps** — lateral movement, DNS tunneling, beaconing cadence and data-exfil volume are NOT covered by v1 rules.
+7. **Coverage gaps** — DNS tunneling and data-exfil volume remain uncovered; lateral movement and beaconing are now heuristic-covered (R10/R11) but destination-aware correlation is still limited because events carry a single `source_ip` field.
 8. **Simulated data caveat** — events seeded by `app.seed.py` carry `category=simulated` and sources prefixed `SIM-`; they participate in rule evaluation like any other event (the UI warns when simulated data exists).
+9. **Beaconing caveat (R11)** — legitimate scheduled jobs (cron health checks, backup agents) produce the same low-jitter signature; always correlate with the destination service and change-management records before escalating.
+
+## Scheduled execution
+
+The background scheduler (`app/services/scheduler.py`) runs detection sweeps every
+`DETECTION_INTERVAL_MINUTES` (default 15) and FIM verification every
+`FIM_VERIFY_INTERVAL_MINUTES` (default 60) through the **same** persistence path
+as manual runs — alerts are deduped against open alerts and every tick is
+audited with `triggered_by: scheduler`. Admins can pause/resume it and change
+intervals at runtime in Settings → Background Security Scheduler (applied
+within ~30 seconds, no restart). Disable entirely with `SCHEDULER_ENABLED=false`.
 
 ## Tuning guidance
 

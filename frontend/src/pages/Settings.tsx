@@ -25,6 +25,7 @@ export default function Settings() {
   const [targets, setTargets] = useState('');
   const [thresholds, setThresholds] = useState<Record<string, number>>({});
   const [keys, setKeys] = useState({ virustotal: '', abuseipdb: '' });
+  const [sched, setSched] = useState({ enabled: false, detection_interval_minutes: 15, fim_verify_interval_minutes: 60 });
   const [busy, setBusy] = useState(false);
   const [pwd, setPwd] = useState({ current: '', next: '', confirm: '' });
   const [confirm, setConfirm] = useState<{ fn: () => Promise<void>; title: string; message: string } | null>(null);
@@ -37,6 +38,7 @@ export default function Settings() {
       setSettings(s);
       setTargets(s.authorized_targets ?? '');
       setThresholds(s.detection_thresholds ?? {});
+      if (s.scheduler) setSched(s.scheduler);
       if (can('admin: users')) {
         api('/auth/users').then((u) => setUsers(u)).catch(() => {});
       }
@@ -222,6 +224,40 @@ export default function Settings() {
             onClick={() => save('Detection thresholds', { detection_thresholds: thresholds })}>
             Save Thresholds
           </Button>
+        </Card>
+
+        {/* background scheduler */}
+        <Card title="Background Security Scheduler" subtitle="Periodic detection sweeps & FIM verification">
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border/60 bg-bg-secondary px-3.5 py-2.5">
+            <span className="text-xs text-txt-secondary">Scheduler enabled</span>
+            <span className="flex items-center gap-2.5">
+              <Badge tone={sched.enabled ? 'green' : 'neutral'}>{sched.enabled ? 'active' : 'paused'}</Badge>
+              <input type="checkbox" checked={sched.enabled} disabled={!can('admin: settings')}
+                onChange={(e) => setSched({ ...sched, enabled: e.target.checked })}
+                className="h-3.5 w-3.5 accent-[#00E5FF]" />
+            </span>
+          </label>
+          <div className="mt-3.5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+            <Input label="Detection sweep every (minutes)" type="number" mono disabled={!can('admin: settings')}
+              value={sched.detection_interval_minutes}
+              onChange={(e) => setSched({ ...sched, detection_interval_minutes: Number(e.target.value) })} />
+            <Input label="FIM verification every (minutes)" type="number" mono disabled={!can('admin: settings')}
+              value={sched.fim_verify_interval_minutes}
+              onChange={(e) => setSched({ ...sched, fim_verify_interval_minutes: Number(e.target.value) })} />
+          </div>
+          <Button size="sm" className="mt-4" loading={busy} disabled={!can('admin: settings')}
+            onClick={() => save('Scheduler', {
+              scheduler_enabled: sched.enabled,
+              detection_interval_minutes: sched.detection_interval_minutes,
+              fim_verify_interval_minutes: sched.fim_verify_interval_minutes,
+            })}>
+            Save Scheduler
+          </Button>
+          <p className="mt-3 text-[11px] leading-relaxed text-txt-muted">
+            Scheduled runs execute the same validated detection &amp; FIM logic as manual runs; every execution is
+            audited (triggered_by: scheduler) and its alerts appear in Threat Detection. Changes take effect within
+            ~30 seconds — no restart needed.
+          </p>
         </Card>
       </div>
 

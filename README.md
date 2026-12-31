@@ -8,7 +8,7 @@ A full-stack security operations platform combining four disciplines in one prof
 |---|---|
 | 🛡 **Blue Team** | Log monitoring & normalization, threat detection engine, file integrity monitoring, incident management |
 | 🔴 **Red Team** | Authorized reconnaissance, network assessment (nmap), web security assessment |
-| ⚙️ **Automation** | 7 predefined security workflows with execution history |
+| ⚙️ **Automation** | 7 predefined security workflows with execution history + background scheduler (periodic detection & FIM sweeps, runtime-toggleable) |
 | 🔍 **Threat Intelligence** | Indicator investigation via VirusTotal / AbuseIPDB + locally generated risk assessment |
 
 ---
@@ -119,7 +119,7 @@ Permissions are enforced by the backend on every endpoint — not just hidden in
 
 ```bash
 cd backend
-pytest tests/ -v       # 31 tests: auth, RBAC, log pipeline, detection, FIM,
+pytest tests/ -v       # 39 tests: auth, RBAC, log pipeline, detection (12 rules), FIM,
                        # incidents, red-team guards, intel, automation, reports
 ```
 
@@ -153,7 +153,7 @@ sentinelx/
 │   │   │                      # websec, recon, threat_intel, automations, reports
 │   │   └── monitoring/       # Linux auth + Windows event collectors
 │   ├── migrations/            # lightweight SQL migration runner
-│   └── tests/                 # pytest suite (31 tests)
+│   └── tests/                 # pytest suite (39 tests)
 ├── frontend/
 │   └── src/
 │       ├── components/        # design system, layout, charts

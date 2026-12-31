@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     # File integrity monitoring: directories under baseline watch
     fim_directories: str = ""
 
+    # Background scheduler (periodic detection & FIM sweeps; DB-overridable)
+    scheduler_enabled: bool = True
+    detection_interval_minutes: int = 15
+    fim_verify_interval_minutes: int = 60
+
     # Server
     host: str = "0.0.0.0"
     port: int = 8000

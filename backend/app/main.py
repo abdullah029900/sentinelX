@@ -84,13 +84,20 @@ def _include_routers(app: FastAPI) -> None:
 
 def _register_startup(app: FastAPI) -> None:
     @app.on_event("startup")
-    def startup() -> None:
+    async def startup() -> None:
         Base.metadata.create_all(bind=engine)
         with SessionLocal() as db:
             _seed_admin(db)
             automations.seed_tasks(db)
             audit.record(db, "platform_started", resource=get_settings().environment)
             db.commit()
+        from .services.scheduler import start_scheduler
+        start_scheduler(app)
+
+    @app.on_event("shutdown")
+    async def shutdown() -> None:
+        from .services.scheduler import stop_scheduler
+        await stop_scheduler(app)
 
 
 def _seed_admin(db) -> None:

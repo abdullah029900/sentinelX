@@ -333,6 +333,9 @@ class SettingsUpdate(BaseModel):
     fim_directories: Optional[str] = None
     virustotal_api_key: Optional[str] = None
     abuseipdb_api_key: Optional[str] = None
+    scheduler_enabled: Optional[bool] = None
+    detection_interval_minutes: Optional[int] = Field(None, ge=1, le=10080)
+    fim_verify_interval_minutes: Optional[int] = Field(None, ge=1, le=10080)
 
 
 class PasswordChange(BaseModel):

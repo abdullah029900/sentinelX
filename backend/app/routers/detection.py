@@ -7,12 +7,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import audit
 from ..auth import CurrentUser, RequireAnalyst
 from ..database import get_db
-from ..models import Alert, Incident, SecurityEvent, User
+from ..models import Alert, User
 from ..schemas import AlertOut
 from ..services import detection_engine
+from ..services.detection_engine import persist_findings, run_all_rules
 
 router = APIRouter(prefix="/api/detection", tags=["detection"])
 
@@ -35,48 +35,13 @@ def list_rules(user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
 @router.post("/run")
 def run_detection(user: Annotated[User, RequireAnalyst], db: Annotated[Session, Depends(get_db)],
                   window_minutes: int = Query(60, ge=5, le=10080)):
-    """Evaluate all detection rules and persist Alerts for new findings."""
-    findings = detection_engine.run_all_rules(db, window_minutes=window_minutes)
+    """Evaluate all detection rules and persist Alerts for new findings.
 
-    # de-duplicate against currently-open alerts with the same rule + title
-    open_alerts = db.execute(select(Alert).where(Alert.status == "open")).scalars().all()
-    open_keys = {(a.rule_id, a.title) for a in open_alerts}
-
-    created_alerts = 0
-    created_incidents = 0
-    for f in findings:
-        if (f["rule_id"], f["title"]) in open_keys:
-            continue
-        event_id = f["event_ids"][0] if f["event_ids"] else None
-        alert = Alert(
-            event_id=event_id, rule_id=f["rule_id"], title=f["title"],
-            severity=f["severity"], description=f["description"],
-        )
-        db.add(alert)
-        db.flush()
-        created_alerts += 1
-        # critical findings open an incident automatically
-        if f["severity"] in ("critical", "high"):
-            count = db.execute(select(func.count()).select_from(Incident)).scalar_one()
-            inc = Incident(
-                incident_ref=f"INC-{count + 1:04d}",
-                title=f"[detection] {f['title']}",
-                description=f"Auto-created by detection rule '{f['rule_id']}'.\n{f['description']}",
-                severity=f["severity"], source="detection",
-            )
-            db.add(inc)
-            created_incidents += 1
-
-    audit.record(db, "detection_run", user=user, details={
-        "window_minutes": window_minutes, "findings": len(findings),
-        "alerts": created_alerts, "incidents": created_incidents})
-    db.commit()
-    return {
-        "window_minutes": window_minutes,
-        "findings": len(findings),
-        "new_alerts": created_alerts,
-        "new_incidents": created_incidents,
-    }
+    Same code path the background scheduler uses (trigger: manual).
+    """
+    findings = run_all_rules(db, window_minutes=window_minutes)
+    return persist_findings(db, window_minutes, findings,
+                            triggered_by="manual", user=user)
 
 
 @router.get("/alerts")
@@ -115,6 +80,7 @@ def update_alert(alert_id: int, body: dict,
         raise HTTPException(404, "Alert not found")
     previous = alert.status
     alert.status = body["status"]
+    from .. import audit
     audit.record(db, "alert_status_changed", user=user, resource=f"alert:{alert_id}",
                  details={"from": previous, "to": body["status"]})
     db.commit()
