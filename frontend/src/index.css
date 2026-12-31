@@ -1,0 +1,49 @@
+@import '@fontsource/inter/300.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/jetbrains-mono/400.css';
+@import '@fontsource/jetbrains-mono/500.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; }
+  body {
+    @apply bg-bg text-txt-primary font-sans antialiased;
+    font-feature-settings: 'cv05', 'cv08';
+  }
+  ::selection { @apply bg-accent/30 text-txt-primary; }
+
+  /* scrollbars */
+  * { scrollbar-width: thin; scrollbar-color: #25364D transparent; }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { @apply bg-border rounded-full; }
+  *::-webkit-scrollbar-thumb:hover { @apply bg-txt-muted; }
+  *::-webkit-scrollbar-track { background: transparent; }
+}
+
+@layer components {
+  .soc-grid-bg {
+    background-image:
+      linear-gradient(rgba(37, 54, 77, 0.35) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37, 54, 77, 0.35) 1px, transparent 1px);
+    background-size: 44px 44px;
+  }
+  .surface-card {
+    @apply bg-card border border-border rounded-xl shadow-card shadow-inner-line;
+  }
+  .code-font { @apply font-mono text-[13px]; }
+}
+
+@layer utilities {
+  .text-glow { text-shadow: 0 0 18px rgba(0, 229, 255, 0.45); }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+/* Recharts theming */
+.recharts-cartesian-axis-tick text { fill: #8FA3BA; font-size: 11px; }
+.recharts-tooltip-wrapper { outline: none; }

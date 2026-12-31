@@ -1,0 +1,22 @@
+services:
+  sentinelx:
+    build: .
+    container_name: sentinelx
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=sqlite:////app/data/sentinelx.db
+    volumes:
+      - sentinelx_data:/app/data
+      - ./backend/generated_reports:/app/backend/generated_reports
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+
+volumes:
+  sentinelx_data:

@@ -16,9 +16,9 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import select
 
-from . import logparser
 from .database import SessionLocal
 from .models import Incident, MonitoredAsset, SecurityEvent, User
+from .services import logparser
 
 r = random.Random(42)
 

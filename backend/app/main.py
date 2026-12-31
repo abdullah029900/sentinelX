@@ -77,6 +77,10 @@ def _include_routers(app: FastAPI) -> None:
     app.include_router(reports.router)
     app.include_router(admin_router.router)
 
+    @app.get("/api/health", tags=["health"], include_in_schema=False)
+    def health():
+        return {"status": "ok", "app": settings.app_name}
+
 
 def _register_startup(app: FastAPI) -> None:
     @app.on_event("startup")
