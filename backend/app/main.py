@@ -79,7 +79,7 @@ def _include_routers(app: FastAPI) -> None:
 
     @app.get("/api/health", tags=["health"], include_in_schema=False)
     def health():
-        return {"status": "ok", "app": settings.app_name}
+        return {"status": "ok", "app": get_settings().app_name}
 
 
 def _register_startup(app: FastAPI) -> None:

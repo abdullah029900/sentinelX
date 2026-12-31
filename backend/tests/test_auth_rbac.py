@@ -100,3 +100,12 @@ def test_refresh_rejects_access_token(client, admin_headers):
     access = admin_headers["Authorization"].split(" ", 1)[1]
     r = client.post("/api/auth/refresh", json={"refresh_token": access})
     assert r.status_code == 401
+
+
+def test_health_endpoint(client):
+    """Regression: /api/health must return 200 (Docker healthcheck depends on it)."""
+    r = client.get("/api/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["status"] == "ok"
+    assert body["app"] == "SentinelX"
